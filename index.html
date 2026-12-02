@@ -1,0 +1,76 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Work Tracker</title>
+<style>:root{--bg:#f4f5f9;--card:#fff;--ink:#16181f;--mut:#6b7280;--line:#e3e5ec;--pri:#5b5bd6}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1220;--card:#181c2e;--ink:#eef0f8;--mut:#9aa1b8;--line:#2a2f47;--pri:#7c7cf0;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px 'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif}.wrap{max-width:1100px;margin:0 auto;padding:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));margin:10px 0}.stat b{display:block;font-size:24px}.stat span,.mut{color:var(--mut);font-size:12px}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px}button{cursor:pointer}button.p{background:var(--pri);color:#fff;border-color:var(--pri)}button.x{color:#dc2626}
+form{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}form .w{grid-column:1/-1}.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row img{width:54px;height:54px;object-fit:cover;border-radius:8px}.row .t{flex:1;min-width:0}a{color:var(--pri);word-break:break-all}.tag{font-size:11px;background:var(--line);border-radius:99px;padding:2px 8px;margin-right:4px}.hide{display:none!important}</style></head><body><div class="wrap">
+<div id="login" class="card hide" style="max-width:360px;margin:60px auto"><h2>📊 Work Tracker – লগইন</h2><div class="bar"><input id="em" type="email" placeholder="ইমেইল" style="width:100%"><input id="pw" type="password" placeholder="পাসওয়ার্ড" style="width:100%"><button id="li" class="p">লগইন</button></div><div id="lerr" class="mut"></div></div>
+<div id="app" class="hide">
+<div class="bar"><b style="font-size:18px;flex:1">📊 Work Tracker</b><select id="co"></select><button id="addCo" class="p">+ কোম্পানি</button><input type="month" id="mo"><button id="lo">লগআউট</button></div>
+<div id="coForm" class="bar hide"><input id="coName" placeholder="কোম্পানির নাম" style="flex:1"><button id="coSave" class="p">সেভ</button></div>
+<div id="toast" style="min-height:18px;color:var(--pri);font-weight:600"></div>
+<div id="rep" class="card hide"><b>🔗 ক্লায়েন্টের লাইভ রিপোর্ট লিংক</b> <span class="mut">(শুধু এই কোম্পানির ডাটা দেখা যায়)</span><div class="bar" style="margin:8px 0 0"><input id="repUrl" readonly style="flex:1;min-width:240px"><button id="cp">কপি</button><button id="op">খুলুন</button><button id="rg" class="x">লিংক বদলান</button></div></div>
+<div class="grid" id="stats"></div>
+<div class="card"><b>নতুন কাজ যোগ করুন</b> <button id="cm" type="button">⚙ অন্যান্য কাজের ক্যাটাগরি</button><div id="catBox" class="hide" style="margin-top:8px"></div>
+<form id="f" style="margin-top:8px"><select id="type"></select><select id="plat"></select><select id="fmt"></select><select id="cat" class="hide"></select><select id="var" class="hide"></select>
+<input id="title" placeholder="কাজের নাম"><input id="link" type="url" placeholder="পোস্ট/কাজের লিংক"><input id="ext" type="url" placeholder="📁 Drive মিডিয়া লিংক (বড় ভিডিওর জন্য)"><input id="cnt" type="number" min="1" value="1"><input id="date" type="date" required>
+<input id="file" type="file" title="ছবি/ফাইল (সর্বোচ্চ ৫০MB)"><textarea id="note" class="w" placeholder="নোট"></textarea><textarea id="bulk" class="w" placeholder="একসাথে অনেকগুলো যোগ করতে (যেমন ৫টা রিল): প্রতি লাইনে একটা — টাইটেল | লিংক। উপরের টাইপ, প্ল্যাটফর্ম, ফরম্যাট ও তারিখ সবগুলোর জন্য একই হবে।"></textarea><div class="w"><button class="p" id="save">সেভ করুন</button> <button type="button" id="cancel" class="hide">বাতিল</button> <span class="mut" id="msg"></span></div></form></div>
+<div class="card"><div class="bar"><input id="q" placeholder="সার্চ..." style="flex:1"><button id="ex">⬇ JSON ব্যাকআপ</button></div><div id="list"></div></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><script src="config.js"></script><script>
+const TYPES=['Video','Post','Graphic','Product','Other'],TL={Video:'🎬 ভিডিও',Post:'📱 সোশ্যাল পোস্ট',Graphic:'🎨 গ্রাফিক্স',Product:'🛒 প্রোডাক্ট',Other:'✨ অন্যান্য কাজ'};
+const PF={Video:{Facebook:['Reel','Video','Story','Live'],Instagram:['Reel','Feed Video','Story','Live'],YouTube:['Shorts','Main Video','Live','Story'],TikTok:['Video','Story','Live'],LinkedIn:['Video'],Website:['Embedded Video'],Other:['Other']},
+Post:{Facebook:['Feed Post','Story','Carousel','Poll','Event'],Instagram:['Feed Post','Carousel','Story','Collab Post','Broadcast/Note'],YouTube:['Community Post'],TikTok:['Photo Carousel'],LinkedIn:['Post','Article','Carousel/PDF'],X:['Tweet','Thread'],Pinterest:['Pin'],Other:['Other']},
+Graphic:{Facebook:['Cover','Ad Creative','Poster'],Instagram:['Poster','Highlight Cover','Ad Creative'],YouTube:['Thumbnail','Channel Banner'],Website:['Banner','Product Image'],Print:['Poster','Flyer','Leaflet','Billboard'],Other:['Other']}};
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sb=supabase.createClient(SB_URL,SB_KEY);let cos=[],ws=[],cats=[],cur=localStorage.getItem('co'),editId=null;
+const toast=s=>{$('toast').textContent=s;setTimeout(()=>$('toast').textContent='',7000)},sum=a=>a.reduce((n,w)=>n+(+w.count||1),0),ok=u=>/^https:\/\//.test(u||''),isImg=u=>/\.(png|jpe?g|gif|webp)$/i.test(u||'');
+function arm(b,fn){if(b.dataset.a){fn();return}b.dataset.a=1;const o=b.textContent;b.textContent='নিশ্চিত?';setTimeout(()=>{b.dataset.a='';b.textContent=o},3500)}
+const td=()=>new Date().toISOString().slice(0,10);$('mo').value=td().slice(0,7);$('date').value=td();$('type').innerHTML=TYPES.map(t=>`<option value="${t}">${TL[t]}</option>`).join('');
+function fill(){const t=$('type').value,m=PF[t],o=t==='Other';['plat','fmt'].forEach(i=>$(i).classList.toggle('hide',!m));['cat','var'].forEach(i=>$(i).classList.toggle('hide',!o));
+ if(m){$('plat').innerHTML=Object.keys(m).map(p=>`<option>${p}</option>`).join('');fmt()}
+ if(o){$('cat').innerHTML=cats.map(c=>`<option>${esc(c.name)}</option>`).join('')||'<option value="">আগে ক্যাটাগরি যোগ করুন</option>';vr()}}
+function fmt(){const m=PF[$('type').value];if(m)$('fmt').innerHTML=(m[$('plat').value]||[]).map(f=>`<option>${f}</option>`).join('')}
+function vr(){const c=cats.find(x=>x.name===$('cat').value);$('var').innerHTML=['',...(c?c.variations:[])].map(v=>`<option>${esc(v)}</option>`).join('')}
+$('type').onchange=fill;$('plat').onchange=fmt;$('cat').onchange=vr;$('mo').onchange=load;$('q').oninput=render;
+$('co').onchange=()=>{cur=$('co').value;localStorage.setItem('co',cur);load()};
+function range(){const[y,m]=$('mo').value.split('-').map(Number),n=new Date(y,m,1);return[$('mo').value+'-01',n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-01']}
+async function load(){const a=await sb.from('companies').select('*').order('created_at');if(a.error){toast(a.error.message);return}cos=a.data;if(!cos.find(x=>x.id===cur))cur=cos[0]?.id;
+ cats=(await sb.from('other_cats').select('*').order('name')).data||[];ws=[];
+ if(cur){const[s,e]=range(),b=await sb.from('works').select('*').eq('company_id',cur).gte('date',s).lt('date',e).order('date',{ascending:false});if(b.error)toast(b.error.message);ws=b.data||[]}render()}
+const row=w=>`<div class="row">${isImg(w.media_url)?`<a href="${esc(w.media_url)}" target="_blank"><img src="${esc(w.media_url)}" alt=""></a>`:''}<div class="t"><b>${esc(w.title)}</b>${w.count>1?' ×'+w.count:''}<br><span class="tag">${TL[w.type]}</span>${w.platform?`<span class="tag">${esc(w.platform)} · ${esc(w.format)}</span>`:''}${w.category?`<span class="tag">${esc(w.category)}${w.variation?' · '+esc(w.variation):''}</span>`:''}<span class="mut">${w.date}</span>${ok(w.link)?`<br><a href="${esc(w.link)}" target="_blank" rel="noopener">${esc(w.link)}</a>`:''}${ok(w.ext_url)?`<br><a href="${esc(w.ext_url)}" target="_blank" rel="noopener">📁 মিডিয়া (Drive)</a>`:''}${w.media_url&&!isImg(w.media_url)?`<br><a href="${esc(w.media_url)}" target="_blank">📎 ফাইল</a>`:''}${w.note?`<br><span class="mut">${esc(w.note)}</span>`:''}</div><button data-e="${w.id}">✏️</button><button class="x" data-d="${w.id}">🗑</button></div>`;
+function render(){$('co').innerHTML=cos.map(c=>`<option value="${c.id}" ${c.id===cur?'selected':''}>${esc(c.name)}</option>`).join('');const c=cos.find(x=>x.id===cur);$('rep').classList.toggle('hide',!c);
+ if(c)$('repUrl').value=new URL('report.html?t='+c.share_token,location.href).href;
+ const st=[['এই মাসে মোট',sum(ws)],...TYPES.map(k=>[TL[k],sum(ws.filter(w=>w.type===k))])];[...new Set(ws.map(w=>w.platform).filter(Boolean))].forEach(p=>st.push(['📍 '+p,sum(ws.filter(w=>w.platform===p))]));
+ $('stats').innerHTML=st.map(s=>`<div class="card stat"><b>${s[1]}</b><span>${s[0]}</span></div>`).join('');const q=$('q').value.toLowerCase();
+ $('list').innerHTML=ws.filter(w=>(w.title+(w.note||'')).toLowerCase().includes(q)).map(row).join('')||(cos.length?'<p class="mut">এই মাসে কাজ নেই</p>':'<p class="mut">আগে "+ কোম্পানি" চাপুন</p>');
+ $('list').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>edit(b.dataset.e));
+ $('list').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>arm(b,async()=>{await sb.from('works').delete().eq('id',b.dataset.d);load()}));fill()}
+function edit(id){const w=ws.find(x=>x.id===id);editId=id;$('type').value=w.type;fill();if(w.platform){$('plat').value=w.platform;fmt();$('fmt').value=w.format}if(w.category){$('cat').value=w.category;vr();$('var').value=w.variation||''}
+ $('title').value=w.title;$('link').value=w.link||'';$('ext').value=w.ext_url||'';$('cnt').value=w.count;$('date').value=w.date;$('note').value=w.note||'';$('cancel').classList.remove('hide');scrollTo(0,0)}
+$('cancel').onclick=()=>{editId=null;$('f').reset();$('date').value=td();$('cancel').classList.add('hide');fill()};
+$('f').onsubmit=async e=>{e.preventDefault();if(!cur){toast('আগে কোম্পানি যোগ করুন');return}$('save').disabled=true;$('msg').textContent='সেভ হচ্ছে...';
+ try{const old=ws.find(x=>x.id===editId),t=$('type').value,m=PF[t];let media=old?.media_url||null;const f=$('file').files[0];
+  if(f){const p=`${cur}/${Date.now()}-${f.name.replace(/[^\w.-]/g,'_')}`,r=await sb.storage.from('media').upload(p,f);if(r.error)throw r.error;media=sb.storage.from('media').getPublicUrl(p).data.publicUrl}
+  const d={company_id:cur,type:t,platform:m?$('plat').value:null,format:m?$('fmt').value:null,category:t==='Other'?$('cat').value:null,variation:t==='Other'?$('var').value:null,title:$('title').value,link:$('link').value,ext_url:$('ext').value,media_url:media,count:+$('cnt').value||1,date:$('date').value,note:$('note').value};
+  const bl=$('bulk').value.split('\n').map(l=>l.trim()).filter(Boolean);if(!editId&&bl.length){const rows=bl.map(l=>{const[t,...x]=l.split('|');return{...d,title:t.trim(),link:x.join('|').trim(),count:1}}).filter(x=>x.title);const r=await sb.from('works').insert(rows);if(r.error)throw r.error}else{if(!d.title)throw new Error('টাইটেল দিন');const r=editId?await sb.from('works').update(d).eq('id',editId):await sb.from('works').insert(d);if(r.error)throw r.error}
+  editId=null;$('f').reset();$('date').value=td();$('cancel').classList.add('hide');$('msg').textContent='✔ সেভ হয়েছে';await load()}catch(er){$('msg').textContent='সমস্যা: '+er.message}$('save').disabled=false};
+$('addCo').onclick=()=>$('coForm').classList.toggle('hide');
+$('coSave').onclick=async()=>{const n=$('coName').value.trim();if(!n)return;const r=await sb.from('companies').insert({name:n}).select().single();if(r.error){toast(r.error.message);return}cur=r.data.id;localStorage.setItem('co',cur);$('coName').value='';$('coForm').classList.add('hide');load()};
+$('cp').onclick=()=>{$('repUrl').select();navigator.clipboard?.writeText($('repUrl').value);toast('✔ লিংক কপি হয়েছে')};$('op').onclick=()=>window.open($('repUrl').value,'_blank');
+$('rg').onclick=()=>arm($('rg'),async()=>{await sb.from('companies').update({share_token:crypto.randomUUID()}).eq('id',cur);load();toast('নতুন লিংক তৈরি, পুরোনোটা বন্ধ')});
+$('cm').onclick=()=>{$('catBox').classList.toggle('hide');catUI()};
+function catUI(){const P=s=>s.split(',').map(x=>x.trim()).filter(Boolean),Q=s=>$('catBox').querySelector(s);
+ $('catBox').innerHTML=cats.map(c=>`<div class="bar"><input value="${esc(c.name)}" data-n="${c.id}"><input value="${esc(c.variations.join(', '))}" data-v="${c.id}" style="flex:1" placeholder="ভ্যারিয়েশন, কমা দিয়ে"><button data-s="${c.id}">সেভ</button><button class="x" data-x="${c.id}">🗑</button></div>`).join('')+`<div class="bar"><input id="ncn" placeholder="নতুন ক্যাটাগরি (যেমন: ওয়েবসাইট ম্যানেজমেন্ট)"><input id="ncv" style="flex:1" placeholder="ভ্যারিয়েশন, কমা দিয়ে"><button id="nca" class="p">+ যোগ</button></div>`;
+ const done=async r=>{if(r.error)toast(r.error.message);await load();catUI()};
+ $('catBox').querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>done(await sb.from('other_cats').update({name:Q(`[data-n="${b.dataset.s}"]`).value.trim(),variations:P(Q(`[data-v="${b.dataset.s}"]`).value)}).eq('id',b.dataset.s)));
+ $('catBox').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>arm(b,async()=>done(await sb.from('other_cats').delete().eq('id',b.dataset.x))));
+ $('nca').onclick=async()=>{const n=$('ncn').value.trim();if(n)done(await sb.from('other_cats').insert({name:n,variations:P($('ncv').value)}))}}
+$('ex').onclick=async()=>{const a=await sb.from('companies').select('*'),b=await sb.from('works').select('*').limit(50000),c=await sb.from('other_cats').select('*');
+ const u=URL.createObjectURL(new Blob([JSON.stringify({companies:a.data,works:b.data,other_cats:c.data},null,1)],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='tracker-backup-'+td()+'.json';l.click()};
+function show(on){$('login').classList.toggle('hide',on);$('app').classList.toggle('hide',!on);if(on)load()}
+$('li').onclick=async()=>{const r=await sb.auth.signInWithPassword({email:$('em').value,password:$('pw').value});if(r.error)$('lerr').textContent=r.error.message;else show(true)};
+$('lo').onclick=async()=>{await sb.auth.signOut();show(false)};sb.auth.getSession().then(({data})=>show(!!data.session));
+</script></body></html>

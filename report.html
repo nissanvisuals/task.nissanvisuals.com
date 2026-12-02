@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>কাজের রিপোর্ট</title>
+<style>:root{--bg:#f4f5f9;--card:#fff;--ink:#16181f;--mut:#6b7280;--line:#e3e5ec;--pri:#4747c4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1220;--card:#181c2e;--ink:#eef0f8;--mut:#9aa1b8;--line:#2a2f47;--pri:#9a9af5;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif;background:var(--bg);color:var(--ink)}.w{max-width:900px;margin:0 auto;padding:14px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}.g{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.g b{display:block;font-size:24px}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-top:1px solid var(--line);text-align:left}.it{padding:8px 0;border-top:1px solid var(--line)}h3{margin:14px 0 4px;font-size:15px}h3 span{color:var(--mut);font-weight:400}
+.t{font-size:11px;background:var(--line);border-radius:99px;padding:2px 8px;margin-right:4px}.m{color:var(--mut);font-size:12px}a{color:var(--pri);word-break:break-all}
+select,button,input{font:inherit;padding:6px 10px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px}button{cursor:pointer}.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+@media print{.np{display:none}body{background:#fff;color:#000}.c{break-inside:avoid;border-color:#ccc}}</style></head><body><div class="w">
+<div class="c"><h1 id="n" style="margin:0">লোড হচ্ছে…</h1><div class="m" id="per">কাজের রিপোর্ট</div><div id="db" class="m"></div>
+<div class="bar np"><button data-p="0">আজ</button><button data-p="6">শেষ ৭ দিন</button><button data-p="m">এই মাস</button><button data-p="pm">গত মাস</button><button data-p="y">এই বছর</button></div>
+<div class="bar np"><input type="date" id="from"> থেকে <input type="date" id="to"><button id="pr">⬇ PDF / প্রিন্ট</button></div></div>
+<div class="c g" id="st"></div><div class="c"><b>প্ল্যাটফর্ম ও ফরম্যাট অনুযায়ী মোট</b><table id="sm"></table></div><div class="c"><b>প্রতিটা কাজের বিস্তারিত (তারিখ অনুযায়ী)</b><div id="ls"></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><script src="config.js"></script><script>
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TL={Video:'🎬 ভিডিও',Post:'📱 পোস্ট',Graphic:'🎨 গ্রাফিক্স',Product:'🛒 প্রোডাক্ট',Other:'✨ অন্যান্য'},T=Object.keys(TL);
+const sum=a=>a.reduce((n,w)=>n+(+w.count||1),0),ok=u=>/^https:\/\//.test(u||''),img=u=>/\.(png|jpe?g|gif|webp)$/i.test(u||'');
+const P=n=>String(n).padStart(2,'0'),F=d=>d.getFullYear()+'-'+P(d.getMonth()+1)+'-'+P(d.getDate());let W=[];
+function demoData(){const n=new Date(),o=[],add=(b,type,platform,format,k,l)=>{const d=new Date(n);d.setDate(d.getDate()-b);for(let i=1;i<=k;i++)o.push({type,platform,format,title:l+' #'+i,link:'https://example.com/'+platform.toLowerCase()+'/'+format.toLowerCase().replace(/\s/g,'-')+'-'+b+'-'+i,count:1,date:F(d)})};
+ add(0,'Video','Facebook','Video',5,'ফেসবুক ভিডিও');add(0,'Video','Instagram','Reel',5,'ইনস্টাগ্রাম রিল');add(0,'Post','Facebook','Feed Post',2,'অফার পোস্ট');add(1,'Video','YouTube','Shorts',3,'ইউটিউব শর্টস');add(1,'Video','Instagram','Reel',4,'ইনস্টাগ্রাম রিল');add(3,'Graphic','Facebook','Ad Creative',2,'অ্যাড ক্রিয়েটিভ');add(9,'Video','Facebook','Reel',5,'ফেসবুক রিল');
+ o.push({type:'Other',category:'ওয়েবসাইট ম্যানেজমেন্ট',variation:'বাগ ফিক্স',title:'চেকআউট পেজ ঠিক করা',link:'https://example.com/site',count:1,date:F(n),note:'মোবাইলে বাটন কাজ করছিল না'});return o}
+(async()=>{const t=new URLSearchParams(location.search).get('t');let data;
+ if(!t||typeof SB_URL==='undefined'||SB_URL.includes('YOUR-')){data={name:'ইমাম সাইকেল স্টোর',works:demoData()};$('db').textContent='⚠ এটা ডেমো ডাটা'}
+ else{const r=await supabase.createClient(SB_URL,SB_KEY).rpc('public_report',{t});data=r.data;if(r.error||!data){$('n').textContent='লিংকটি সঠিক নয় বা বন্ধ করা হয়েছে';return}}
+ $('n').textContent=data.name;document.title=data.name+' – রিপোর্ট';W=data.works;setP('m');
+ document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>setP(b.dataset.p));$('from').onchange=$('to').onchange=draw;$('pr').onclick=()=>print()})();
+function setP(p){const n=new Date();let a=new Date(n),b=new Date(n);
+ if(p==='m')a=new Date(n.getFullYear(),n.getMonth(),1);else if(p==='pm'){a=new Date(n.getFullYear(),n.getMonth()-1,1);b=new Date(n.getFullYear(),n.getMonth(),0)}else if(p==='y')a=new Date(n.getFullYear(),0,1);else a.setDate(a.getDate()-(+p));
+ $('from').value=F(a);$('to').value=F(b);draw()}
+function draw(){const a=$('from').value,b=$('to').value,M=W.filter(w=>w.date>=a&&w.date<=b).sort((x,y)=>y.date.localeCompare(x.date));$('per').textContent='কাজের রিপোর্ট: '+a+' থেকে '+b;
+ $('st').innerHTML=[['মোট কাজ',sum(M)],...T.map(k=>[TL[k],sum(M.filter(w=>w.type===k))])].map(s=>`<div><b>${s[1]}</b><span class="m">${s[0]}</span></div>`).join('');
+ const g={};M.forEach(w=>{const k=w.platform?w.platform+' · '+w.format:w.category?w.category+(w.variation?' · '+w.variation:''):TL[w.type];g[k]=(g[k]||0)+(+w.count||1)});
+ $('sm').innerHTML=Object.entries(g).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td><b>${v}</b></td></tr>`).join('')||'<tr><td class="m">এই সময়ে কোনো কাজ নেই</td></tr>';
+ $('ls').innerHTML=[...new Set(M.map(w=>w.date))].map(d=>{const x=M.filter(w=>w.date===d);return `<h3>${d} <span>— ${sum(x)} টা</span></h3>`+x.map(w=>`<div class="it">${img(w.media_url)?`<a href="${esc(w.media_url)}"><img src="${esc(w.media_url)}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px;float:right"></a>`:''}<span class="t">${w.platform?esc(w.platform)+' · '+esc(w.format):w.category?esc(w.category)+(w.variation?' · '+esc(w.variation):''):TL[w.type]}</span><b>${esc(w.title)}</b>${w.count>1?' ×'+w.count:''}${ok(w.link)?`<br><a href="${esc(w.link)}" target="_blank" rel="noopener">${esc(w.link)}</a>`:''}${ok(w.ext_url)?`<br><a href="${esc(w.ext_url)}" target="_blank" rel="noopener">📁 মিডিয়া ফাইল</a>`:''}${w.media_url&&!img(w.media_url)?`<br><a href="${esc(w.media_url)}" target="_blank">📎 ফাইল</a>`:''}${w.note?`<br><span class="m">${esc(w.note)}</span>`:''}</div>`).join('')}).join('')||'<p class="m">এই সময়ে কোনো কাজ নেই</p>'}
+</script></body></html>
